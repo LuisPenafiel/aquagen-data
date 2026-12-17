@@ -1,0 +1,75 @@
+# Data model
+
+Relational model for a simulated aquaculture breeding programme
+(gilthead sea bream, *Sparus aurata*). GitHub renders the diagram below automatically.
+
+```mermaid
+erDiagram
+    BATCHES ||--o{ ANIMALS : "spawned in"
+    ANIMALS ||--o{ ANIMALS : "sire / dam of"
+    ANIMALS ||--o{ PHENOTYPES : "measured"
+    ANIMALS ||--o{ LAB_SAMPLES : "sampled"
+    LAB_SAMPLES ||--o{ GENOTYPES : "genotyped from"
+    SNPS ||--o{ GENOTYPES : "variant"
+    DATA_LOAD_LOG ||--o{ PHENOTYPES : "loaded by"
+
+    BATCHES {
+        int batch_id PK
+        date spawn_date
+        string site
+        string notes
+    }
+    ANIMALS {
+        int animal_id PK
+        string sex
+        date birth_date
+        int sire_id FK
+        int dam_id FK
+        int generation
+        int batch_id FK
+    }
+    PHENOTYPES {
+        int phenotype_id PK
+        int animal_id FK
+        string trait
+        float value
+        string unit
+        date measured_on
+        int load_id FK
+    }
+    LAB_SAMPLES {
+        int sample_id PK
+        int animal_id FK
+        date collected_on
+        float dna_quality
+    }
+    SNPS {
+        int snp_id PK
+        int chromosome
+        int position
+    }
+    GENOTYPES {
+        int sample_id FK
+        int snp_id FK
+        int genotype "0, 1, 2 or NULL"
+    }
+    DATA_LOAD_LOG {
+        int load_id PK
+        string source_file
+        datetime loaded_at
+        int rows_loaded
+        string status
+    }
+```
+
+## Design notes
+
+- **Pedigree** lives in `animals` through `sire_id` and `dam_id` (self-reference).
+  Founders have `NULL` parents.
+- **Phenotypes** use a long format (one row per animal, trait and date), so new traits
+  can be added without changing the schema.
+- **Genotypes** store allele dosage (0, 1, 2) per sample and SNP. `NULL` means a missing call.
+- **Traceability**: every load is recorded in `data_load_log`, and phenotype rows point
+  back to the load that created them.
+
+This is a first draft. It will be refined on Day 2 when the SQL schema is written.

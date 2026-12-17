@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# Data (generated, not versioned)
+data/*.duckdb
+data/*.csv
+!data/.gitkeep
+
+# Reports (rendered output)
+reports/*.html
+reports/*.xlsx
+reports/*_files/
+
+# OS / editor
+.DS_Store
