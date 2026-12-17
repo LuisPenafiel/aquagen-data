@@ -2,8 +2,8 @@
 
 Tick each box when the day is done and pushed.
 
-- [ ] **Day 0** – Create the repo and open a Codespace
-- [ ] **Day 1** – Environment (Python + R), folder structure, data model diagram
+- [x] **Day 0** – Create the repo and open a Codespace
+- [x] **Day 1** – Environment (Python + R), folder structure, data model diagram
 - [ ] **Day 2** – SQL schema and data simulator (pedigree, phenotypes, genotypes)
 - [ ] **Day 3** – ETL into DuckDB, with errors injected on purpose
 - [ ] **Day 4** – Data quality checks and error report

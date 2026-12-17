@@ -64,12 +64,15 @@ erDiagram
 
 ## Design notes
 
-- **Pedigree** lives in `animals` through `sire_id` and `dam_id` (self-reference).
-  Founders have `NULL` parents.
+- **Pedigree** lives in `animals` through `sire_id` and `dam_id`. Founders have `NULL` parents.
+  These two columns are deliberately **not** foreign keys: real pedigrees contain unknown or
+  wrong parents, so we load them and report them (Day 4) instead of rejecting the whole file.
 - **Phenotypes** use a long format (one row per animal, trait and date), so new traits
   can be added without changing the schema.
 - **Genotypes** store allele dosage (0, 1, 2) per sample and SNP. `NULL` means a missing call.
 - **Traceability**: every load is recorded in `data_load_log`, and phenotype rows point
   back to the load that created them.
 
-This is a first draft. It will be refined on Day 2 when the SQL schema is written.
+Implemented in [`sql/01_schema.sql`](../sql/01_schema.sql). Constraints (`CHECK`, `UNIQUE`,
+foreign keys) protect the core relationships; data quality problems that constraints cannot
+catch are handled by the validation step (Day 4).

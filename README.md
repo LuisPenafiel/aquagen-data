@@ -46,6 +46,18 @@ python python/check_env.py
 Rscript r/check_env.R
 ```
 
+## Build the database
+
+```bash
+python python/simulate_data.py                       # simulate 5,000 fish and load them into DuckDB
+python python/run_sql.py sql/03_example_queries.sql  # run example queries
+```
+
+This creates `data/aquagen.duckdb` with about 5,000 animals over 4 generations, 9,500 phenotype
+records (body weight and length), 1,000 DNA samples and 100,000 SNP genotype calls. The fish are
+selected on weight each generation, so the average weight rises generation after generation,
+as in a real breeding programme.
+
 ## Status
 
 Work in progress. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
