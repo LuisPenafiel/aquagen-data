@@ -70,6 +70,17 @@ The files contain 535 planted errors (wrong units, duplicates, impossible parent
 errors...). They are listed in `data/incoming/_injected_errors.csv`, so the validation step can
 be measured against them. See [docs/data_flow.md](docs/data_flow.md).
 
+## Validate and clean (Day 4)
+
+```bash
+python python/validate.py   # run the 20 SQL checks; writes reports/data_quality_report.md
+python python/promote.py    # build the final tables; writes reports/load_summary.md
+```
+
+Problems are stored in the table `dq_issues` and each one is fixed, emptied, quarantined or
+dropped according to the rules in [docs/data_quality_rules.md](docs/data_quality_rules.md).
+The report shows how many of the planted errors were found.
+
 ## Status
 
 Work in progress. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.

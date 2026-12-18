@@ -11,7 +11,10 @@ Two databases are used:
 flowchart LR
     A[(aquagen.duckdb<br/>clean answer key)] -->|make_incoming_files.py<br/>plants errors| B[/data/incoming/*.csv<br/>hatchery, farm, lab/]
     B -->|load_staging.py| C[(warehouse.duckdb<br/>stg_* tables, all text)]
-    C -->|Day 4: validate and clean| D[(warehouse.duckdb<br/>final tables)]
+    C -->|validate.py<br/>20 SQL checks| Q[(dq_issues<br/>every problem found)]
+    C -->|promote.py<br/>fix, empty, quarantine| D[(warehouse.duckdb<br/>final tables)]
+    Q -->|decides what happens<br/>to each row| D
+    Q -->|compared with planted errors| R[reports/data_quality_report.md]
     D -->|Day 5-6| E[Reports and Excel files]
 ```
 
@@ -46,4 +49,19 @@ Files are first copied **as they are** into `stg_*` tables with every column as 
 | lab samples | dna_quality_out_of_range | 10 |
 | genotypes | invalid_genotype_code, mendelian_error | 200, 50 |
 
-On Day 4 the validation code has to find them. The manifest tells us how well it did.
+`validate.py` (Day 4) compares what it finds with this list and reports how many were found,
+missed or invented.
+
+## Day 4: what happens to a problem
+
+Every problem found is stored in `dq_issues` with its file, line, record and an **action**:
+
+| Action | What happens | Example |
+|---|---|---|
+| `fix` | corrected automatically while loading | "Male" becomes M, kg becomes g |
+| `set_null` | the wrong value is left empty, the row is loaded | a sire that does not exist |
+| `quarantine` | the row is not loaded; the source must correct it | a weight 10 times too high |
+| `drop_duplicate` | only the first copy is kept | a row sent twice |
+
+Rule of thumb: correct only what can be corrected with certainty, never invent data, and keep a
+record of every decision. The full list of checks is in [data_quality_rules.md](data_quality_rules.md).
