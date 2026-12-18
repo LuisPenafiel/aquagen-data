@@ -23,7 +23,7 @@ pedigree and genotype data, and turning it into reports.
 ```
 .devcontainer/   Codespaces environment (Python + R)
 python/          Simulation, ETL and validation code
-r/               R scripts and Quarto reports
+r/               R scripts (the report itself is reports/genetic_report.Rmd)
 sql/             Database schema, staging tables, views and queries
 data/            Generated data (not versioned)
 reports/         Generated reports
@@ -80,6 +80,18 @@ python python/promote.py    # build the final tables; writes reports/load_summar
 Problems are stored in the table `dq_issues` and each one is fixed, emptied, quarantined or
 dropped according to the rules in [docs/data_quality_rules.md](docs/data_quality_rules.md).
 The report shows how many of the planted errors were found.
+
+## Report in R (Day 5)
+
+```bash
+bash r/install_packages.sh          # once: R packages (ggplot2, dplyr, knitr, rmarkdown)
+python python/export_for_r.py       # analysis datasets from the clean tables to data/export/
+Rscript r/render_report.R           # builds reports/genetic_report.md
+```
+
+The report covers: key indicators, genetic trend over generations, environment (site), growth by
+sire family, two heritability estimates (parent-offspring regression and sire family variance) and
+data quality indicators. See [reports/genetic_report.md](reports/genetic_report.md).
 
 ## Status
 

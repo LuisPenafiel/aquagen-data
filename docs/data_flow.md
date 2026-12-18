@@ -15,7 +15,8 @@ flowchart LR
     C -->|promote.py<br/>fix, empty, quarantine| D[(warehouse.duckdb<br/>final tables)]
     Q -->|decides what happens<br/>to each row| D
     Q -->|compared with planted errors| R[reports/data_quality_report.md]
-    D -->|Day 5-6| E[Reports and Excel files]
+    D -->|export_for_r.py<br/>SQL views| X[/data/export/*.csv/]
+    X -->|render_report.R| E[reports/genetic_report.md<br/>charts, indicators, heritability]
 ```
 
 ## Why staging first
@@ -65,3 +66,13 @@ Every problem found is stored in `dq_issues` with its file, line, record and an 
 
 Rule of thumb: correct only what can be corrected with certainty, never invent data, and keep a
 record of every decision. The full list of checks is in [data_quality_rules.md](data_quality_rules.md).
+
+## Day 5: from clean tables to a report
+
+1. `sql/09_analysis_dataset.sql` defines tidy views for analysis (one row per animal with weight,
+   length, condition factor and genotyping status; row counts; summary of data quality issues).
+2. `python/export_for_r.py` writes those views as four CSV files in `data/export/`.
+3. `reports/genetic_report.Rmd` reads the CSV files in R and builds the report
+   `reports/genetic_report.md`, with charts as PNG files next to it, so GitHub shows it directly.
+
+Reports never read the raw tables: they read a prepared, documented dataset.

@@ -13,12 +13,12 @@ __pycache__/
 data/*.duckdb
 data/*.csv
 data/incoming/
+data/export/
 !data/.gitkeep
 
 # Reports (rendered output)
 reports/*.html
 reports/*.xlsx
-reports/*_files/
 
 # OS / editor
 .DS_Store

@@ -1,0 +1,322 @@
+---
+title: "Breeding programme report"
+subtitle: "Gilthead sea bream (Sparus aurata), simulated data"
+output:
+  github_document:
+    html_preview: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 4, dpi = 110)
+library(dplyr)
+library(ggplot2)
+library(knitr)
+
+# Colours: blue, orange, aqua, yellow (validated categorical order); text and grid are neutral
+blue <- "#257de0"; orange <- "#f47230"; aqua <- "#00b894"; yellow <- "#f2a600"
+ink <- "#191919"; muted <- "#666666"; grid <- "#e6e6e6"
+
+theme_report <- function() {
+  theme_minimal(base_size = 11) +
+    theme(
+      text = element_text(colour = ink),
+      axis.text = element_text(colour = muted),
+      axis.title = element_text(colour = muted),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(colour = grid, linewidth = 0.4),
+      plot.title = element_text(face = "bold", size = 12, hjust = 0),
+      plot.title.position = "plot",
+      legend.position = "top",
+      legend.title = element_blank(),
+      plot.background = element_rect(fill = "white", colour = NA)
+    )
+}
+
+animals <- read.csv("../data/export/animals_analysis.csv")
+dq      <- read.csv("../data/export/dq_issues_summary.csv")
+counts  <- read.csv("../data/export/row_counts.csv")
+loads   <- read.csv("../data/export/load_log.csv")
+
+last_gen <- max(animals$generation)
+```
+
+All data in this report is **simulated**. It comes from the cleaned tables of the working
+database, after the data quality step (see `data_quality_report.md`).
+
+## 1. Key indicators
+
+```{r kpi}
+by_gen <- animals |>
+  group_by(generation) |>
+  summarise(
+    animals = n(),
+    measured = sum(!is.na(body_weight_g)),
+    mean_weight = mean(body_weight_g, na.rm = TRUE),
+    sd_weight = sd(body_weight_g, na.rm = TRUE),
+    mean_length = mean(body_length_cm, na.rm = TRUE),
+    mean_k = mean(fulton_k, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(se_weight = sd_weight / sqrt(measured))
+
+first <- by_gen[1, ]
+last  <- by_gen[nrow(by_gen), ]
+gain  <- (last$mean_weight - first$mean_weight) / (nrow(by_gen) - 1)
+
+kpi <- data.frame(
+  Indicator = c(
+    "Animals in the database",
+    "Generations",
+    "Animals with a weight record",
+    "Animals with a DNA sample (genotyped)",
+    paste0("Mean weight, generation ", last_gen, " (g)"),
+    "Weight gain per generation (g)"
+  ),
+  Value = c(
+    format(nrow(animals), big.mark = ","),
+    as.character(nrow(by_gen)),
+    sprintf("%s (%.1f%%)", format(sum(!is.na(animals$body_weight_g)), big.mark = ","),
+            100 * mean(!is.na(animals$body_weight_g))),
+    sprintf("%s (%.1f%%)", format(sum(animals$genotyped), big.mark = ","),
+            100 * mean(animals$genotyped)),
+    sprintf("%.0f", last$mean_weight),
+    sprintf("%.1f", gain)
+  )
+)
+kable(kpi, align = c("l", "r"))
+```
+
+## 2. Genetic trend
+
+Every generation, the heavier half of the fish become parents of the next one. Because weight
+is partly inherited, the average weight rises from one generation to the next.
+
+```{r trend, fig.alt="Line chart of mean body weight by generation, rising from the first to the last generation."}
+ggplot(by_gen, aes(generation, mean_weight)) +
+  geom_errorbar(aes(ymin = mean_weight - 1.96 * se_weight, ymax = mean_weight + 1.96 * se_weight),
+                width = 0.08, colour = blue, linewidth = 0.5) +
+  geom_line(colour = blue, linewidth = 0.9) +
+  geom_point(colour = blue, size = 3) +
+  geom_text(aes(y = mean_weight + 1.96 * se_weight, label = sprintf("%.0f g", mean_weight)),
+            vjust = -0.7, size = 3.4, colour = ink) +
+  scale_x_continuous(breaks = by_gen$generation, labels = paste("Gen", by_gen$generation)) +
+  scale_y_continuous(expand = expansion(mult = c(0.08, 0.15))) +
+  labs(title = "Mean body weight by generation",
+       subtitle = "Points: mean. Bars: 95% confidence interval.",
+       x = NULL, y = "Body weight (g)") +
+  theme_report()
+```
+
+```{r trend-table}
+by_gen |>
+  transmute(Generation = generation, Animals = animals, Measured = measured,
+            `Mean weight (g)` = round(mean_weight, 1), `SD weight (g)` = round(sd_weight, 1),
+            `Mean length (cm)` = round(mean_length, 1), `Condition factor K` = round(mean_k, 2)) |>
+  kable(align = "r")
+```
+
+The condition factor K = 100 × weight / length³ describes how heavy a fish is for its length. It
+stays almost constant, so the weight gain comes from larger fish and not from fatter ones.
+
+```{r distribution, fig.alt="Boxplots of body weight for each generation, moving up generation after generation."}
+animals |>
+  filter(!is.na(body_weight_g)) |>
+  ggplot(aes(factor(generation), body_weight_g)) +
+  geom_boxplot(fill = blue, alpha = 0.25, colour = blue, linewidth = 0.5,
+               outlier.size = 0.8, outlier.alpha = 0.4, outlier.colour = blue) +
+  scale_x_discrete(labels = paste("Gen", by_gen$generation)) +
+  labs(title = "Weight distribution by generation", x = NULL, y = "Body weight (g)") +
+  theme_report()
+```
+
+## 3. Environment: site and batch
+
+Each generation is spawned in two batches, one per site. Differences between sites are
+environmental (tanks, temperature, feeding), not genetic. They add noise to every comparison. In
+this data the gap is of the order of 10 to 15 g and does not always favour the same site.
+
+```{r site, fig.alt="Mean body weight of each site in each generation, with confidence intervals. The gap between sites changes sign from one generation to the next."}
+site_means <- animals |>
+  filter(!is.na(body_weight_g)) |>
+  group_by(generation, site) |>
+  summarise(mean_weight = mean(body_weight_g), se = sd(body_weight_g) / sqrt(n()), .groups = "drop")
+
+ggplot(site_means, aes(generation, mean_weight, colour = site)) +
+  geom_errorbar(aes(ymin = mean_weight - 1.96 * se, ymax = mean_weight + 1.96 * se),
+                width = 0.1, linewidth = 0.5, position = position_dodge(width = 0.3)) +
+  geom_point(size = 3, position = position_dodge(width = 0.3)) +
+  scale_colour_manual(values = c(blue, orange)) +
+  scale_x_continuous(breaks = by_gen$generation, labels = paste("Gen", by_gen$generation)) +
+  labs(title = "Mean body weight by site", x = NULL, y = "Body weight (g)") +
+  theme_report()
+```
+
+## 4. Growth by family
+
+A paternal family is formed by all the offspring of one sire. The chart compares the families of
+generation 1, the offspring of the founders, that have at least 10 weighed offspring. In later
+generations many more sires are used, so each family is too small to compare.
+
+```{r families, fig.height=7, fig.alt="Dot plot of the mean weight of each sire's offspring, ranked, with confidence intervals and a line at the generation mean."}
+fam_gen <- 1
+fam <- animals |>
+  filter(generation == fam_gen, !is.na(sire_id), !is.na(body_weight_g)) |>
+  group_by(sire_id) |>
+  summarise(offspring = n(), mean_weight = mean(body_weight_g),
+            se = sd(body_weight_g) / sqrt(n()), .groups = "drop") |>
+  filter(offspring >= 10) |>
+  arrange(mean_weight) |>
+  mutate(sire = factor(sire_id, levels = sire_id))
+
+gen_mean_fam <- by_gen$mean_weight[by_gen$generation == fam_gen]
+
+ggplot(fam, aes(y = sire)) +
+  geom_vline(xintercept = gen_mean_fam, colour = muted, linewidth = 0.5, linetype = "dashed") +
+  geom_segment(aes(x = mean_weight - 1.96 * se, xend = mean_weight + 1.96 * se, yend = sire),
+               colour = blue, linewidth = 0.5) +
+  geom_point(aes(x = mean_weight), colour = blue, size = 2.4) +
+  labs(title = paste0("Offspring weight by sire, generation ", fam_gen),
+       subtitle = "One row per sire. Dot: mean. Line: 95% confidence interval. Dashed line: generation mean.",
+       x = "Mean offspring weight (g)", y = "Sire id") +
+  theme_report() +
+  theme(axis.text.y = element_text(size = 7), panel.grid.major.y = element_blank())
+```
+
+The five sires with the heaviest offspring:
+
+```{r families-table}
+fam |>
+  arrange(desc(mean_weight)) |>
+  head(5) |>
+  transmute(`Sire id` = sire_id, `Weighed offspring` = offspring,
+            `Mean weight (g)` = round(mean_weight, 1),
+            `Difference from generation mean (g)` = round(mean_weight - gen_mean_fam, 1)) |>
+  kable(align = "r")
+```
+
+Family means differ because of genetics, but also because of chance and batch. Ranking families by
+raw averages is a first look. A proper genetic evaluation uses a model that takes the whole
+pedigree and the environment into account (see the notes at the end).
+
+## 5. Heritability
+
+Heritability (h²) is the share of the differences in weight that is passed on from parents to
+offspring. It decides how fast selection can improve the population. Two classic estimates:
+
+1. **Parent-offspring regression.** The slope of the offspring weight on the average weight of
+   its two parents equals h². Weights are expressed as differences from their generation mean.
+2. **Sire family variance.** Offspring of the same sire are half-sibs. The variation between
+   sires (only sires with at least 5 weighed offspring), from a one-way ANOVA, gives
+   h² = 4 σ²sire / (σ²sire + σ²within).
+
+```{r heritability}
+gen_mean <- tapply(animals$body_weight_g, animals$generation, mean, na.rm = TRUE)
+w <- animals |> select(animal_id, w = body_weight_g)
+
+off <- animals |>
+  filter(generation >= 1, !is.na(body_weight_g)) |>
+  left_join(rename(w, sire_id = animal_id, sire_w = w), by = "sire_id") |>
+  left_join(rename(w, dam_id = animal_id, dam_w = w), by = "dam_id") |>
+  filter(!is.na(sire_w), !is.na(dam_w)) |>
+  mutate(
+    midparent = (sire_w + dam_w) / 2,
+    off_dev = body_weight_g - unname(gen_mean[as.character(generation)]),
+    mp_dev = midparent - unname(gen_mean[as.character(generation - 1)])
+  )
+
+fit <- lm(off_dev ~ mp_dev, data = off)
+h2_po <- unname(coef(fit)["mp_dev"])
+se_po <- summary(fit)$coefficients["mp_dev", "Std. Error"]
+
+fam_data <- animals |>
+  filter(generation >= 1, !is.na(sire_id), !is.na(body_weight_g)) |>
+  mutate(dev = body_weight_g - unname(gen_mean[as.character(generation)])) |>
+  group_by(sire_id) |>
+  filter(n() >= 5) |>
+  ungroup() |>
+  mutate(sire_f = factor(sire_id))
+an  <- anova(lm(dev ~ sire_f, data = fam_data))
+msb <- an["sire_f", "Mean Sq"]
+msw <- an["Residuals", "Mean Sq"]
+ni  <- table(fam_data$sire_f)
+N   <- nrow(fam_data)
+n0  <- (N - sum(ni^2) / N) / (length(ni) - 1)
+var_sire <- max((msb - msw) / n0, 0)
+h2_sire  <- 4 * var_sire / (var_sire + msw)
+```
+
+```{r heritability-plot, fig.height=4.5, fig.alt="Scatter plot of offspring weight against the average weight of the parents, both as differences from the generation mean, with an upward regression line."}
+ggplot(off, aes(mp_dev, off_dev)) +
+  geom_point(colour = blue, alpha = 0.25, size = 1.2) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = ink, linewidth = 0.9, se = FALSE) +
+  labs(title = "Offspring weight against parent weight",
+       subtitle = sprintf("Slope = %.2f (that is the heritability estimate). %s offspring with both parents weighed.",
+                          h2_po, format(nrow(off), big.mark = ",")),
+       x = "Mid-parent weight minus generation mean (g)",
+       y = "Offspring weight minus generation mean (g)") +
+  theme_report()
+```
+
+```{r heritability-table}
+data.frame(
+  Method = c("Parent-offspring regression", "Sire family variance", "Value used in the simulation"),
+  `h2` = c(sprintf("%.2f (SE %.2f)", h2_po, se_po), sprintf("%.2f", h2_sire), "0.30"),
+  Based.on = c(sprintf("%s offspring, generations 1-%d", format(nrow(off), big.mark = ","), last_gen),
+               sprintf("%s offspring of %d sires, generations 1-%d", format(N, big.mark = ","), length(ni), last_gen),
+               "founder population"),
+  check.names = FALSE
+) |>
+  rename(`Based on` = Based.on) |>
+  kable(align = c("l", "r", "l"))
+```
+
+The simulation used h² = 0.30 in the founder population. The estimates are not identical to it
+or to each other, because every estimate has a sampling error (for the regression it is shown
+in brackets), and because selection slowly reduces the genetic variation of the population
+while the site differences add variation that is counted as non-genetic.
+
+## 6. Data quality
+
+How much of what arrived could be used, and what had to be fixed.
+
+```{r dq-load}
+counts |>
+  transmute(Table = table_name, Received = received, Loaded = loaded,
+            `Not loaded` = received - loaded,
+            `Loaded (%)` = sprintf("%.1f", 100 * loaded / received)) |>
+  kable(align = "lrrrr")
+```
+
+```{r dq-plot, fig.height=5, fig.alt="Horizontal bar chart of the number of problems found by each check, coloured by what the pipeline does with them."}
+action_levels <- c("fix", "set_null", "quarantine", "drop_duplicate")
+action_labels <- c("Corrected", "Value emptied", "Row quarantined", "Duplicate dropped")
+dq_plot <- dq |>
+  mutate(action = factor(action, levels = action_levels, labels = action_labels),
+         check_name = reorder(check_name, n_issues))
+
+ggplot(dq_plot, aes(n_issues, check_name, fill = action)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(label = n_issues), hjust = -0.25, size = 3.2, colour = ink) +
+  scale_fill_manual(values = c(blue, orange, aqua, yellow), drop = FALSE) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "Problems found by each data quality check", x = "Number of problems", y = NULL) +
+  theme_report() +
+  theme(panel.grid.major.y = element_blank())
+```
+
+```{r dq-loads}
+loads |>
+  transmute(`Load` = load_id, File = source_file, Rows = rows_loaded, Status = status) |>
+  kable(align = "rlrl")
+```
+
+## Notes and limits
+
+- The data is simulated. The simulation uses 100 SNP markers and a quantitative trait (weight)
+  with h² = 0.30.
+- Weight and length are measured at about 18 months of age. Fish that were not measured, or
+  whose records were quarantined, are not part of the weight statistics.
+- The two heritability estimates are simple and transparent. A real genetic evaluation fits an
+  *animal model* (BLUP) that uses the whole pedigree, or the genotypes, to estimate a breeding
+  value for each fish and accounts for site and batch at the same time.
