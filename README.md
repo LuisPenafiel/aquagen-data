@@ -2,111 +2,131 @@
 
 ![tests](https://github.com/LuisPenafiel/aquagen-data/actions/workflows/tests.yml/badge.svg)
 
-A small, end-to-end data project that mimics the daily work of a genetics data team
-in an aquaculture breeding programme: managing, cleaning and validating phenotype,
-pedigree and genotype data, and turning it into reports.
+An end-to-end data project that mimics the daily work of a genetics data team in an aquaculture
+breeding programme. Pedigree, phenotype and genotype files arrive from a hatchery, a farm and a
+laboratory, full of mistakes. The project loads them, finds and handles every problem, builds clean
+tables, estimates breeding values and produces reports in R and Excel.
 
-> **Note:** all data is **simulated** (gilthead sea bream, *Sparus aurata*). No real
-> animals or company data are used.
+> **All data is simulated** (gilthead sea bream, *Sparus aurata*). No real animals or company data are used.
 
-## What this project demonstrates
+## How it works
+
+```mermaid
+flowchart LR
+    S[Simulation<br/>5,000 fish, 4 generations] --> F[/CSV files<br/>hatchery, farm, lab<br/>535 planted errors/]
+    F --> L[Staging<br/>raw copy + load log]
+    L --> V[Validation<br/>20 SQL checks]
+    V --> P[Clean tables<br/>fix, empty, quarantine]
+    P --> G[Genetic evaluation<br/>BLUP and GBLUP]
+    P --> R[R report]
+    P --> X[Excel workbook]
+    P --> E[/Files for evaluation software/]
+```
+
+## Results
+
+| | |
+|---|---|
+| Planted errors found by the SQL checks | **535 of 535**, none invented |
+| Rows loaded into the final tables | animals 5,000 of 5,000; weights 9,432 of 9,552; genotypes 99,000 of 100,000 (the rest belong to quarantined DNA samples, with the reason) |
+| Genetic trend | average weight rises from 434 g to 514 g in three generations of selection |
+| Heritability of weight | 0.27 from REML (simulated value: 0.30) |
+| Accuracy of the breeding values | 0.70 (correlation with the true values, which are known only because the data is simulated) |
+| Young fish without their own weight | genomic prediction 0.84, pedigree alone 0.31 |
+| Automated tests | 68, run on every push |
+
+<p>
+<img src="reports/genetic_report_files/figure-gfm/trend-1.png" alt="Average body weight by generation rising under selection" width="48%">
+<img src="reports/genetic_evaluation_files/accuracy.png" alt="Accuracy of three ways to predict breeding values for young fish" width="48%">
+</p>
+
+Reports: [genetic report (R)](reports/genetic_report.md) · [genetic evaluation](reports/genetic_evaluation.md) ·
+[data quality](reports/data_quality_report.md) · [load summary](reports/load_summary.md)
+
+## Skills shown
 
 | Skill | Where |
 |---|---|
-| SQL and relational modelling | `sql/`, `docs/data_model.md` |
-| Python data pipelines (ETL) | `python/` |
-| Data quality and validation | `python/` (pedigree, outliers, Mendelian errors) |
-| R reporting and statistics | `r/` |
-| Excel reporting | `reports/` |
-| Traceability and testing | `data_load_log` table, `tests/` |
+| SQL and relational modelling | `sql/`, [data model](docs/data_model.md) |
+| Python pipelines (ETL) | `python/` |
+| Data quality, validation and traceability | `sql/07_checks.sql`, `dq_issues` and `data_load_log` tables, [rules](docs/data_quality_rules.md) |
+| Pedigree, phenotype and genotype data | Mendelian checks, sex and birth-date checks, parent links |
+| Quantitative genetics | relationship matrices, REML, BLUP, genomic prediction: [explained in plain words](docs/genetic_evaluation.md) |
+| R reporting and statistics | `reports/genetic_report.Rmd` (R Markdown with ggplot2) |
+| Excel reporting | `python/export_excel.py`: live formulas and a chart |
+| Testing and automation | `tests/` (pytest), GitHub Actions, `Makefile` |
+| Cloud (notes only) | [Azure and Snowflake mapping](docs/cloud_notes.md) |
 
-## Project structure
+## Run it
 
-```
-.devcontainer/   Codespaces environment (Python + R)
-python/          Simulation, ETL and validation code
-r/               R scripts (the report itself is reports/genetic_report.Rmd)
-sql/             Database schema, staging tables, views and queries
-data/            Generated data (not versioned)
-reports/         Generated reports
-tests/           Automated tests (pytest)
-docs/            Data model and roadmap
-```
-
-## Quick start
-
-Open the repository in **GitHub Codespaces**. If R or the Python packages are missing, run:
+Open the repository in **GitHub Codespaces**. If R or the Python packages are missing:
 
 ```bash
 bash .devcontainer/post-create.sh
 ```
 
-Then check that everything works:
+Then:
 
 ```bash
-python python/check_env.py
-Rscript r/check_env.R
+make all      # simulate, load, validate, clean, evaluate, export, R report (under a minute)
+make test     # 68 tests
+make help     # single steps
 ```
 
-## Build the database
+Without `make`, the same steps are plain commands, in this order:
 
 ```bash
-python python/simulate_data.py                       # simulate 5,000 fish and load them into DuckDB
-python python/run_sql.py sql/03_example_queries.sql  # run example queries
+python python/simulate_data.py          # clean data and the answer key (data/aquagen.duckdb)
+python python/make_incoming_files.py    # CSV files with 535 planted errors (data/incoming/)
+python python/load_staging.py           # raw copy into the working database, logged
+python python/validate.py               # 20 SQL checks -> dq_issues, data_quality_report.md
+python python/promote.py                # final tables -> load_summary.md
+python python/export_for_r.py           # analysis datasets for R
+python python/export_for_evaluation.py  # pedigree, phenotype and genotype text files
+python python/genetic_evaluation.py     # breeding values -> genetic_evaluation.md
+python python/export_excel.py           # reports/aquagen_indicators.xlsx
+Rscript r/render_report.R               # reports/genetic_report.md
 ```
 
-This creates `data/aquagen.duckdb` with about 5,000 animals over 4 generations, 9,500 phenotype
-records (body weight and length), 1,000 DNA samples and 100,000 SNP genotype calls. The fish are
-selected on weight each generation, so the average weight rises generation after generation,
-as in a real breeding programme.
+The databases and exports are generated and not versioned. Reports are versioned so that GitHub shows
+them directly. `reports/aquagen_indicators.xlsx` is generated but not versioned: run `make excel`.
 
-## Load incoming files (staging)
+## Project structure
 
-```bash
-python python/make_incoming_files.py   # create CSV files from hatchery, farm and lab, with errors
-python python/load_staging.py          # copy them as raw text into the working database
-python python/run_sql.py sql/05_look_at_the_mess.sql --db warehouse   # explore the raw data
+```
+.devcontainer/   Codespaces environment (Python + R)
+.github/         GitHub Actions: tests and report build on every push
+python/          simulation, ETL, validation, genetic evaluation, exports
+r/               R helper scripts (the report is reports/genetic_report.Rmd)
+sql/             schema, staging tables, quality checks, promotion rules, views
+tests/           pytest: unit tests and a full run of the project
+docs/            data model, data flow, quality rules, genetic evaluation, testing, cloud notes
+reports/         generated reports (Markdown, figures, Excel)
+Makefile         one command for the whole project
 ```
 
-The files contain 535 planted errors (wrong units, duplicates, impossible parents, genotype
-errors...). They are listed in `data/incoming/_injected_errors.csv`, so the validation step can
-be measured against them. See [docs/data_flow.md](docs/data_flow.md).
+## Design decisions
 
-## Validate and clean (Day 4)
+- **Two databases.** `aquagen.duckdb` holds the clean simulated data and is only an answer key.
+  `warehouse.duckdb` is the working database that receives the messy files. Because the answer key
+  exists, every claim ("all 535 errors found", "kg values fixed to within 1 g", "accuracy 0.70") is measured.
+- **Staging first.** Files are copied as raw text with file name and line number, so nothing is lost at
+  load time and every problem can be traced to its source. See [data flow](docs/data_flow.md).
+- **Every problem has an action.** Fix, set to empty, quarantine or drop a duplicate. Nothing is deleted
+  silently; each decision is a row in `dq_issues`.
+- **Checks are tested one by one**, on tables of a few hand-made rows, including what they must *not* flag.
+- **Reports read a prepared dataset**, never the raw tables.
 
-```bash
-python python/validate.py   # run the 20 SQL checks; writes reports/data_quality_report.md
-python python/promote.py    # build the final tables; writes reports/load_summary.md
-```
+## Limits
 
-Problems are stored in the table `dq_issues` and each one is fixed, emptied, quarantined or
-dropped according to the rules in [docs/data_quality_rules.md](docs/data_quality_rules.md).
-The report shows how many of the planted errors were found.
+- The data is simulated and tidier than real data in some ways (two traits, 100 SNPs, two sites,
+  one hatchery format per file).
+- In the simulation the 100 SNPs are the genes that control weight, so genomic prediction looks better
+  than it would with real markers.
+- The mixed-model code is written for this project to show the method. Real evaluations use dedicated
+  software; `export_for_evaluation.py` writes the input files.
+- Nothing has been deployed to a cloud. [docs/cloud_notes.md](docs/cloud_notes.md) describes how it would map.
 
-## Report in R (Day 5)
+## Plan
 
-```bash
-bash r/install_packages.sh          # once: R packages (ggplot2, dplyr, knitr, rmarkdown)
-python python/export_for_r.py       # analysis datasets from the clean tables to data/export/
-Rscript r/render_report.R           # builds reports/genetic_report.md
-```
-
-The report covers: key indicators, genetic trend over generations, environment (site), growth by
-sire family, two heritability estimates (parent-offspring regression and sire family variance) and
-data quality indicators. See [reports/genetic_report.md](reports/genetic_report.md).
-
-## Excel and tests (Day 6)
-
-```bash
-python python/export_excel.py   # writes reports/aquagen_indicators.xlsx
-python -m pytest                # 38 tests, a few seconds
-```
-
-The workbook has five sheets (summary, by generation with a chart, top sire families, data quality,
-and a filterable list of every issue with its file and line). Numbers that can be calculated from
-other cells are Excel formulas. The tests are explained in [docs/testing.md](docs/testing.md) and
-run on every push with GitHub Actions.
-
-## Status
-
-Work in progress. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+See [docs/ROADMAP.md](docs/ROADMAP.md).

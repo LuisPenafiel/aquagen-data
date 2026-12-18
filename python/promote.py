@@ -111,6 +111,9 @@ def main():
     if "dq_issues" not in [r[0] for r in con.execute("SHOW TABLES").fetchall()]:
         raise SystemExit("Run first: python python/validate.py")
 
+    # Tables derived from the final tables (Day 7) become out of date when the data is reloaded,
+    # and they point to animals, so they are removed first. Run genetic_evaluation.py again after.
+    con.execute("DROP TABLE IF EXISTS breeding_values")
     for table in ["genotypes", "phenotypes", "lab_samples", "animals"]:  # children first
         con.execute(f"DELETE FROM {table}")
     loaded = run_steps(con)

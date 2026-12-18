@@ -24,6 +24,8 @@ PIPELINE_STEPS = [
     "promote.py",
     "export_for_r.py",
     "export_excel.py",
+    "genetic_evaluation.py",
+    "export_for_evaluation.py",
 ]
 
 

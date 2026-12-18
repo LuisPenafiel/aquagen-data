@@ -8,8 +8,9 @@ Tick each box when the day is done and pushed.
 - [x] **Day 3** – Incoming files with planted errors, staging load, load log
 - [x] **Day 4** – Data quality checks, error report, and clean final tables
 - [x] **Day 5** – R report with indicators: genetic trend, growth by family, heritability
-- [ ] **Day 6** – Excel workbook, `pytest` tests, GitHub Actions (tests run on every push)
-- [ ] **Day 7** – One mid-level extra, final English README, cloud notes (Azure / Snowflake)
+- [x] **Day 6** – Excel workbook, `pytest` tests, GitHub Actions (tests run on every push)
+- [ ] **Day 7** – Genetic evaluation (BLUP and genomic prediction), files for evaluation software,
+      `make` for the whole project, final English README, cloud notes (Azure / Snowflake)
 - [ ] **Day 8** – A day in the job: simulate a normal working day on the database
       (new files arrive, check the loads, fix errors, answer requests, send the weekly report)
 

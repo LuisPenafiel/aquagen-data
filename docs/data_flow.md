@@ -18,6 +18,9 @@ flowchart LR
     D -->|export_for_r.py<br/>SQL views| X[/data/export/*.csv/]
     X -->|render_report.R| E[reports/genetic_report.md<br/>charts, indicators, heritability]
     D -->|export_excel.py| W[reports/aquagen_indicators.xlsx<br/>formulas, chart, issues list]
+    D -->|genetic_evaluation.py<br/>BLUP, GBLUP| V[reports/genetic_evaluation.md<br/>breeding values, accuracy]
+    A -->|true breeding values<br/>to check the estimates| V
+    D -->|export_for_evaluation.py| T[/data/export/evaluation/*.txt<br/>pedigree, phenotypes, genotypes/]
 ```
 
 ## Why staging first
@@ -86,3 +89,17 @@ calculated from other cells are Excel formulas, so the workbook recalculates whe
 The sheet *Issues detail* has every problem with its file and line, ready to send back to the source.
 
 The tests are described in [testing.md](testing.md).
+
+## Day 7: genetic evaluation
+
+`python/genetic_evaluation.py` reads the clean tables and estimates a breeding value for every animal
+(see [genetic_evaluation.md](genetic_evaluation.md) for the method in plain words). It writes the table
+`breeding_values` into the working database and the report `reports/genetic_evaluation.md`.
+It also reads the answer key (`true_breeding_values` in `aquagen.duckdb`) to measure how good the
+estimates are. In a real project that last step does not exist.
+
+`python/export_for_evaluation.py` writes the same data as plain text files in the layout that
+genetic evaluation programs read (`data/export/evaluation/`).
+
+If you run `promote.py` again, the `breeding_values` table is dropped (it would be out of date).
+Run `genetic_evaluation.py` again afterwards. `make pipeline` does everything in the right order.

@@ -57,7 +57,7 @@ def transmit(parent_genotype, rng):
 def simulate_population(rng, allele_freq, effects):
     """Simulate generation by generation. The heaviest half of each generation breeds."""
     animals, batches, weights_by_animal = [], [], {}
-    all_genotypes = []
+    all_genotypes, all_breeding_values = [], []
     next_animal_id, next_batch_id = 1, 1
     prev = None
     bv_scale = None
@@ -129,13 +129,15 @@ def simulate_population(rng, allele_freq, effects):
             )
         )
         all_genotypes.append(geno)
+        all_breeding_values.append(breeding_value)
         weights_by_animal.update(zip(ids, weight))
         prev = {"ids": ids, "sex": sex, "geno": geno, "weight": weight}
 
     animals = pd.concat(animals, ignore_index=True)
     genotypes = np.vstack(all_genotypes)
     weights = np.array([weights_by_animal[i] for i in animals["animal_id"]])
-    return animals, pd.DataFrame(batches), genotypes, weights
+    breeding_values = np.concatenate(all_breeding_values)
+    return animals, pd.DataFrame(batches), genotypes, weights, breeding_values
 
 
 def make_phenotypes(rng, animals, weights):
@@ -221,7 +223,9 @@ def main():
 
     print("Simulating population...")
     snps, allele_freq, effects = simulate_snps(rng)
-    animals, batches, genotypes, weights = simulate_population(rng, allele_freq, effects)
+    animals, batches, genotypes, weights, breeding_values = simulate_population(
+        rng, allele_freq, effects
+    )
     phenotypes = make_phenotypes(rng, animals, weights)
     lab, geno_long = make_lab_samples_and_genotypes(rng, animals, genotypes)
 
@@ -251,8 +255,22 @@ def main():
     insert(con, "snps", snps)
     insert(con, "genotypes", geno_long)
 
+    # The TRUE breeding value of every animal. In real life nobody knows it; we know it only
+    # because we simulated the data. Day 7 uses it to check how good the estimates are.
+    con.execute(
+        "CREATE TABLE true_breeding_values (animal_id INTEGER PRIMARY KEY, true_bv DOUBLE NOT NULL)"
+    )
+    insert(
+        con,
+        "true_breeding_values",
+        pd.DataFrame({"animal_id": animals["animal_id"], "true_bv": breeding_values.round(3)}),
+    )
+
     print("\nRows per table:")
-    for table in ["data_load_log", "batches", "animals", "phenotypes", "lab_samples", "snps", "genotypes"]:
+    for table in [
+        "data_load_log", "batches", "animals", "phenotypes", "lab_samples", "snps", "genotypes",
+        "true_breeding_values",
+    ]:
         n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         print(f"  {table:<15}{n:>8,}")
     con.close()

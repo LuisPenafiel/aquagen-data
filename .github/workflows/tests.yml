@@ -46,6 +46,8 @@ jobs:
           python python/validate.py
           python python/promote.py
           python python/export_for_r.py
+          python python/export_for_evaluation.py
+          python python/genetic_evaluation.py
           python python/export_excel.py
       - name: Render the report
         run: Rscript r/render_report.R
@@ -57,3 +59,4 @@ jobs:
             reports/*.md
             reports/*.xlsx
             reports/genetic_report_files/
+            reports/genetic_evaluation_files/

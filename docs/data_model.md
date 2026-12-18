@@ -12,6 +12,7 @@ erDiagram
     LAB_SAMPLES ||--o{ GENOTYPES : "genotyped from"
     SNPS ||--o{ GENOTYPES : "variant"
     DATA_LOAD_LOG ||--o{ PHENOTYPES : "loaded by"
+    ANIMALS ||--o| BREEDING_VALUES : "evaluated"
 
     BATCHES {
         int batch_id PK
@@ -53,6 +54,11 @@ erDiagram
         int snp_id FK
         int genotype "0, 1, 2 or NULL"
     }
+    BREEDING_VALUES {
+        int animal_id PK
+        float ebv_weight "estimated breeding value, g"
+        float inbreeding "from the pedigree"
+    }
     DATA_LOAD_LOG {
         int load_id PK
         string source_file
@@ -79,3 +85,9 @@ Incoming files are first copied, as text, into `stg_*` tables (see [data_flow.md
 Implemented in [`sql/01_schema.sql`](../sql/01_schema.sql). Constraints (`CHECK`, `UNIQUE`,
 foreign keys) protect the core relationships; data quality problems that constraints cannot
 catch are handled by the validation step (Day 4).
+- **`breeding_values`** (Day 7) is not loaded from a file: `python/genetic_evaluation.py` creates it
+  in the working database from the clean tables. It is dropped whenever `promote.py` reloads the
+  animals, because the estimates would be out of date.
+- **`true_breeding_values`** exists only in the answer-key database `aquagen.duckdb`. Nobody knows
+  the true breeding value of a real animal; here it is known because the data is simulated, and it
+  is used only to check the estimates.
