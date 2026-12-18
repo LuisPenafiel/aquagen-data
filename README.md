@@ -1,5 +1,7 @@
 # aquagen-data
 
+![tests](https://github.com/LuisPenafiel/aquagen-data/actions/workflows/tests.yml/badge.svg)
+
 A small, end-to-end data project that mimics the daily work of a genetics data team
 in an aquaculture breeding programme: managing, cleaning and validating phenotype,
 pedigree and genotype data, and turning it into reports.
@@ -27,7 +29,7 @@ r/               R scripts (the report itself is reports/genetic_report.Rmd)
 sql/             Database schema, staging tables, views and queries
 data/            Generated data (not versioned)
 reports/         Generated reports
-tests/           Automated tests
+tests/           Automated tests (pytest)
 docs/            Data model and roadmap
 ```
 
@@ -92,6 +94,18 @@ Rscript r/render_report.R           # builds reports/genetic_report.md
 The report covers: key indicators, genetic trend over generations, environment (site), growth by
 sire family, two heritability estimates (parent-offspring regression and sire family variance) and
 data quality indicators. See [reports/genetic_report.md](reports/genetic_report.md).
+
+## Excel and tests (Day 6)
+
+```bash
+python python/export_excel.py   # writes reports/aquagen_indicators.xlsx
+python -m pytest                # 38 tests, a few seconds
+```
+
+The workbook has five sheets (summary, by generation with a chart, top sire families, data quality,
+and a filterable list of every issue with its file and line). Numbers that can be calculated from
+other cells are Excel formulas. The tests are explained in [docs/testing.md](docs/testing.md) and
+run on every push with GitHub Actions.
 
 ## Status
 

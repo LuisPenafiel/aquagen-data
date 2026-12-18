@@ -1,0 +1,59 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Python packages
+        run: python -m pip install -r requirements.txt
+      - name: Run the tests
+        run: python -m pytest
+
+  report:
+    name: Build the R report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Python packages
+        run: python -m pip install -r requirements.txt
+      - name: Install R and the report packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends r-base r-cran-ggplot2 r-cran-dplyr r-cran-knitr r-cran-rmarkdown pandoc
+      - name: Run the pipeline
+        run: |
+          python python/simulate_data.py
+          python python/make_incoming_files.py
+          python python/load_staging.py
+          python python/validate.py
+          python python/promote.py
+          python python/export_for_r.py
+          python python/export_excel.py
+      - name: Render the report
+        run: Rscript r/render_report.R
+      - name: Keep the reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            reports/*.md
+            reports/*.xlsx
+            reports/genetic_report_files/

@@ -17,6 +17,7 @@ flowchart LR
     Q -->|compared with planted errors| R[reports/data_quality_report.md]
     D -->|export_for_r.py<br/>SQL views| X[/data/export/*.csv/]
     X -->|render_report.R| E[reports/genetic_report.md<br/>charts, indicators, heritability]
+    D -->|export_excel.py| W[reports/aquagen_indicators.xlsx<br/>formulas, chart, issues list]
 ```
 
 ## Why staging first
@@ -76,3 +77,12 @@ record of every decision. The full list of checks is in [data_quality_rules.md](
    `reports/genetic_report.md`, with charts as PNG files next to it, so GitHub shows it directly.
 
 Reports never read the raw tables: they read a prepared, documented dataset.
+
+## Day 6: Excel and tests
+
+`python/export_excel.py` writes `reports/aquagen_indicators.xlsx` with five sheets: Summary,
+By generation (with a chart), Top sire families, Data quality and Issues detail. Numbers that can be
+calculated from other cells are Excel formulas, so the workbook recalculates when a value changes.
+The sheet *Issues detail* has every problem with its file and line, ready to send back to the source.
+
+The tests are described in [testing.md](testing.md).
