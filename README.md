@@ -24,7 +24,7 @@ pedigree and genotype data, and turning it into reports.
 .devcontainer/   Codespaces environment (Python + R)
 python/          Simulation, ETL and validation code
 r/               R scripts and Quarto reports
-sql/             Database schema, views and queries
+sql/             Database schema, staging tables, views and queries
 data/            Generated data (not versioned)
 reports/         Generated reports
 tests/           Automated tests
@@ -57,6 +57,18 @@ This creates `data/aquagen.duckdb` with about 5,000 animals over 4 generations, 
 records (body weight and length), 1,000 DNA samples and 100,000 SNP genotype calls. The fish are
 selected on weight each generation, so the average weight rises generation after generation,
 as in a real breeding programme.
+
+## Load incoming files (staging)
+
+```bash
+python python/make_incoming_files.py   # create CSV files from hatchery, farm and lab, with errors
+python python/load_staging.py          # copy them as raw text into the working database
+python python/run_sql.py sql/05_look_at_the_mess.sql --db warehouse   # explore the raw data
+```
+
+The files contain 535 planted errors (wrong units, duplicates, impossible parents, genotype
+errors...). They are listed in `data/incoming/_injected_errors.csv`, so the validation step can
+be measured against them. See [docs/data_flow.md](docs/data_flow.md).
 
 ## Status
 

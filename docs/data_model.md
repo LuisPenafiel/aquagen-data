@@ -59,6 +59,7 @@ erDiagram
         datetime loaded_at
         int rows_loaded
         string status
+        string message
     }
 ```
 
@@ -72,6 +73,8 @@ erDiagram
 - **Genotypes** store allele dosage (0, 1, 2) per sample and SNP. `NULL` means a missing call.
 - **Traceability**: every load is recorded in `data_load_log`, and phenotype rows point
   back to the load that created them.
+
+Incoming files are first copied, as text, into `stg_*` tables (see [data_flow.md](data_flow.md)).
 
 Implemented in [`sql/01_schema.sql`](../sql/01_schema.sql). Constraints (`CHECK`, `UNIQUE`,
 foreign keys) protect the core relationships; data quality problems that constraints cannot

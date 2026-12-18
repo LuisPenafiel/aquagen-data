@@ -12,6 +12,7 @@ __pycache__/
 # Data (generated, not versioned)
 data/*.duckdb
 data/*.csv
+data/incoming/
 !data/.gitkeep
 
 # Reports (rendered output)

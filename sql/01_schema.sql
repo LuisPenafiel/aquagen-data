@@ -7,7 +7,8 @@ CREATE TABLE data_load_log (
     source_file  VARCHAR   NOT NULL,
     loaded_at    TIMESTAMP NOT NULL,
     rows_loaded  INTEGER   NOT NULL,
-    status       VARCHAR   NOT NULL CHECK (status IN ('OK', 'ERROR'))
+    status       VARCHAR   NOT NULL CHECK (status IN ('OK', 'ERROR')),
+    message      VARCHAR
 );
 
 -- A batch is a group of fish spawned together at one site.
