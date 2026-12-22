@@ -29,10 +29,10 @@ SOURCES = [
 ]
 
 
-def load_file(con, file_name, table, delimiter):
+def load_file(con, file_name, table, delimiter, folder=INCOMING):
     """Copy one file into its staging table and write a line in data_load_log."""
     load_id = con.execute("SELECT COALESCE(MAX(load_id), 0) + 1 FROM data_load_log").fetchone()[0]
-    path = INCOMING / file_name
+    path = Path(folder) / file_name
     try:
         columns = [r[0] for r in con.execute(f"DESCRIBE {table}").fetchall()]
         data_columns = ", ".join(c for c in columns if not c.startswith("_"))

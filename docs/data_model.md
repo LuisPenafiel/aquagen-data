@@ -91,3 +91,6 @@ catch are handled by the validation step (Day 4).
 - **`true_breeding_values`** exists only in the answer-key database `aquagen.duckdb`. Nobody knows
   the true breeding value of a real animal; here it is known because the data is simulated, and it
   is used only to check the estimates.
+- **`data_corrections`** (Day 8) is the audit trail of the corrections sent by the sources: one row per
+  correction with the old and new value, `applied` or `rejected`, and the reason. `v_issue_status` joins it
+  with `dq_issues` to show whether each issue is `automatic`, `resolved` or `open`.

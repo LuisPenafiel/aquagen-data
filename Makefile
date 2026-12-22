@@ -3,6 +3,8 @@
 #   make          show this help
 #   make pipeline simulate, load, validate, clean, evaluate, export (Python only, under a minute)
 #   make all      the pipeline plus the R report
+#   make workday  Day 8: a simulated working day (needs make pipeline first)
+#   make practice list the practice days (needs make pipeline first)
 #   make test     run the automated tests
 #   make clean    delete generated data (databases, incoming files, exports)
 #
@@ -10,11 +12,13 @@
 
 PYTHON ?= python
 
-.PHONY: help all pipeline data load validate promote export evaluate excel report test clean
+.PHONY: help all pipeline data load validate promote export evaluate excel report workday practice test clean
 
 help:
 	@echo "make pipeline   simulate, load, validate, clean, evaluate and export (Python only)"
 	@echo "make all        pipeline + R report"
+	@echo "make workday    a simulated working day: corrections arrive, load, check, answer, report"
+	@echo "make practice   list the practice days (then: python python/practice.py start day1)"
 	@echo "make test       run the tests"
 	@echo "make clean      delete generated data"
 	@echo "single steps:   data load validate promote export evaluate excel report"
@@ -49,8 +53,18 @@ excel:
 report:
 	Rscript r/render_report.R
 
+workday:
+	$(PYTHON) python/workday_deliveries.py
+	$(PYTHON) python/load_inbox.py
+	$(PYTHON) python/apply_corrections.py
+	$(PYTHON) python/genetic_evaluation.py
+	$(PYTHON) python/weekly_report.py
+
+practice:
+	$(PYTHON) python/practice.py list
+
 test:
 	$(PYTHON) -m pytest
 
 clean:
-	rm -rf data/*.duckdb data/incoming data/export
+	rm -rf data/*.duckdb data/incoming data/export data/inbox data/outbox

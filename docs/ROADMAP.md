@@ -9,10 +9,13 @@ Tick each box when the day is done and pushed.
 - [x] **Day 4** – Data quality checks, error report, and clean final tables
 - [x] **Day 5** – R report with indicators: genetic trend, growth by family, heritability
 - [x] **Day 6** – Excel workbook, `pytest` tests, GitHub Actions (tests run on every push)
-- [ ] **Day 7** – Genetic evaluation (BLUP and genomic prediction), files for evaluation software,
+- [x] **Day 7** – Genetic evaluation (BLUP and genomic prediction), files for evaluation software,
       `make` for the whole project, final English README, cloud notes (Azure / Snowflake)
-- [ ] **Day 8** – A day in the job: simulate a normal working day on the database
-      (new files arrive, check the loads, fix errors, answer requests, send the weekly report)
+- [ ] **Day 8** – A day in the job: a simulated working day on the database
+      (corrections arrive, check the loads, apply them with an audit trail, answer requests,
+      re-run the evaluation, weekly report and messages to the sources). See [a_day_in_the_job.md](a_day_in_the_job.md)
+- [ ] **Day 8b** – Practice days: tickets with an automatic SQL checker, repeatable with new numbers.
+      See [practice_workbook.md](practice_workbook.md). Tick this when you have passed each day once without the solution.
 
 ## Daily routine
 

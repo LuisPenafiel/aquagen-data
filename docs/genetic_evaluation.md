@@ -37,7 +37,7 @@ best linear unbiased prediction.
 
 **3. How much is genetic (REML).** To solve the equations we need the ratio between the genetic and
 the environmental variance. The script tries many values and keeps the one that makes the observed
-data most likely (restricted maximum likelihood). The result is the heritability: 0.27 here, against
+data most likely (restricted maximum likelihood). The result is the heritability: 0.27 to 0.28 here, against
 0.30 simulated.
 
 **4. Check against the truth.** Because the data is simulated, we know the true breeding values and

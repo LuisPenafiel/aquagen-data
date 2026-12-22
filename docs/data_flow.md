@@ -103,3 +103,20 @@ genetic evaluation programs read (`data/export/evaluation/`).
 
 If you run `promote.py` again, the `breeding_values` table is dropped (it would be out of date).
 Run `genetic_evaluation.py` again afterwards. `make pipeline` does everything in the right order.
+
+## Day 8: corrections and the working day
+
+```mermaid
+flowchart LR
+    I[/data/inbox/<br/>corrections from hatchery and farm/] -->|load_inbox.py<br/>once per file, logged| S[(stg_corrections_*)]
+    S -->|apply_corrections.py<br/>same rules as normal data| F[(final tables)]
+    S --> A[(data_corrections<br/>old value, new value, reason)]
+    A --> V[v_issue_status<br/>automatic, resolved, open]
+    V -->|weekly_report.py| W[reports/weekly_report.md<br/>data/outbox/ lists and messages]
+```
+
+Corrections never touch the raw staging tables. They are loaded as files, checked with the same rules
+as any other data, and the accepted values are written to the final tables with a row in `data_corrections`
+(old value, new value, source file and line). A refused correction keeps its reason, so it can be sent back.
+If `promote.py` rebuilds the final tables, the corrections are applied again with `apply_corrections.py`.
+The whole day is explained in [a_day_in_the_job.md](a_day_in_the_job.md).

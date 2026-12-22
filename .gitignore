@@ -14,6 +14,11 @@ data/*.duckdb
 data/*.csv
 data/incoming/
 data/export/
+data/inbox/
+data/outbox/
+
+# Practice: your answers are kept, the current state is not
+practice/state.json
 !data/.gitkeep
 
 # Reports (rendered output)

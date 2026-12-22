@@ -49,6 +49,13 @@ jobs:
           python python/export_for_evaluation.py
           python python/genetic_evaluation.py
           python python/export_excel.py
+      - name: Simulated working day
+        run: |
+          python python/workday_deliveries.py
+          python python/load_inbox.py
+          python python/apply_corrections.py
+          python python/genetic_evaluation.py
+          python python/weekly_report.py
       - name: Render the report
         run: Rscript r/render_report.R
       - name: Keep the reports
